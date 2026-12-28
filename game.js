@@ -23,9 +23,84 @@ scene.add(sea);
 const ship=new T.Group();scene.add(ship);
 function part(parent,g,color,x,y,z,lit=false){let m=new T.Mesh(g,lit?new T.MeshStandardMaterial({color,metalness:.45,roughness:.31,flatShading:true}):new T.MeshBasicMaterial({color}));parent.add(m);m.position.set(x,y,z);return m}
 scene.add(new T.HemisphereLight(0xffe6ff,0xa246ff,2.4));let sun=new T.DirectionalLight(0xc7edff,3);sun.position.set(6,7,3);scene.add(sun);
-let gates=Array.from({length:16},(_,i)=>{let g=new T.Group;scene.add(g);let a=part(g,new T.TorusGeometry(21,.68,8,96),0x88ffff,0,0,0);
-for(let s of [-1,1])part(g,new T.TorusGeometry(23,1.1,8,48,1.18),0xff71de,0,0,0).rotation.z=s*1.57-.59;
-g.position.set(68*Math.sin(i*.94),24+14*Math.sin(i*1.7),0);return g});
+import {courses,createCourse,path,station,radius,fork,slope} from './course.js';
+const routes=courses.map(createCourse);
+routes.forEach(r=>scene.add(r.root));
+let selected=0,track=courses[0],choice=0,history=[],yaw=0,pitch=0;
+function selectTrack(j){
+ if(mode!==0&&mode!==3)return;
+ selected=j;track=courses[j];mode=0;reset();
+ document.querySelectorAll('.route').forEach((b,k)=>b.setAttribute('aria-pressed',j===k));
+ el('start').textContent='FLUG STARTEN　 ↵';
+}
+document.querySelectorAll('.route').forEach((b,j)=>b.onclick=()=>{selectTrack(j);b.blur()});
+function advance(dt,boost){
+ const sx=axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft');
+ const sy=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown');
+ const [dx,dy]=scenic?[0,0]:slope(track,d,choice);
+ const center=scenic?{x:0,y:24}:path(track,d,choice);
+ v+=((boost?330:185)-v)*(1-Math.exp(-2*dt));
+ const forward=v/Math.hypot(1,dx,dy);
+ const old=d,ox=x,oy=y;
+ // Follow part of the track gradient. Players choose their line and altitude.
+ const assist=selected===0 ? .55 : .47;
+ const pull=scenic?0:.91;
+ const horizontal=sx*109+(scenic?0:dx*forward*assist+clamp((center.x-x)*pull,-95,95));
+ const vertical=sy*78+(scenic?0:dy*forward*assist+clamp((center.y-y)*pull,-69,69));
+ vx=T.MathUtils.damp(vx,horizontal,8,dt);vy=T.MathUtils.damp(vy,vertical,8,dt);
+ x=clamp(x+vx*dt,-360,360);y=clamp(y+vy*dt,2,218);
+ e=clamp(e+dt*(boost?-28:y<6?23:0),0,100);
+ d+=forward*dt;t+=dt;
+ if(scenic)return;
+ const n=i+1,at=n*track.step;
+ if(d<at)return;
+ const u=(at-old)/(d-old),px=ox+(x-ox)*u,py=oy+(y-oy)*u;
+ const dist=s=>{let p=station(track,n,s);return Math.hypot(px-p.x,py-p.y)};
+ const entry=n===6||n===16;
+ if(entry){
+   choice=dist(-1)<=dist(1)?-1:1;
+   history.push(choice>0?'Hoch':'Tief');
+ }
+ const branch=fork(n)?choice:0;
+ const ok=dist(branch)<=radius(branch);
+ let message=ok?'TREFFER':'VERPASST  +3 s';
+ if(ok){
+   hits++;
+   if(entry&&choice>0){e=Math.min(100,e+30);message='HÖHENROUTE · BOOST GELADEN'}
+   if(entry&&choice<0)message='TIEFROUTE';
+ }
+ if(n===10||n===20)choice=0;
+ i=n;
+ el('msg').textContent=message;flash=t+.55;
+ if(n===24){
+   t-=dt*(1-u);d=at;mode=3;el('progress').style.width='100%';el('panel').hidden=false;
+   el('panel').querySelector('h1').textContent=(t+3*(24-hits)).toFixed(2)+' s';
+   el('start').textContent='NOCHMAL　 ↵';
+   el('msg').textContent='';
+   el('summary').textContent=hits+' / 24 Tore · '+history.join(' → ')+' · +'+(24-hits)*3+' s';
+ }
+}
+function navigation(){
+ routes.forEach((g,j)=>g.root.visible=!scenic&&mode!==0&&selected===j);
+ if(mode!==0&&!scenic)routes[selected].update(d,i,choice);
+ el('name').textContent='0.4  /  '+track.name.toUpperCase();
+ el('routes').hidden=mode===2;
+ el('summary').hidden=mode!==3;
+ el('nav').hidden=mode!==1||scenic;
+ if(mode!==1||scenic)return;
+ const next=i+1;
+ let label;
+ if(next===6||next===16){
+   label='<span>↙ TIEF</span>　 /　 <strong>HOCH ↗</strong>';
+ }else{
+   const p=station(track,next,choice);
+   const guide=(Math.abs(p.x-x)>15?(p.x<x?'← ':'→ '):'')+(Math.abs(p.y-y)>13?(p.y<y?'↓ ':'↑ '):'');
+   label=(next===5||next===15?'VOR GABELUNG':next===24?'ZIEL':choice>0?'<strong>HOCH</strong>':choice<0?'<span>TIEF</span>':'TOR '+String(next).padStart(2,'0'))+'　'+guide;
+ }
+ const navText=label+'　'+Math.ceil(next*track.step-d)+' m';
+ if(el('nav').dataset.text!==navText){el('nav').innerHTML=navText;el('nav').dataset.text=navText}
+ el('progress').style.width=(d/(track.step*24)*100)+'%';
+}
 import volume from './vol.bin';
 const field=new T.Data3DTexture(volume,128,128,128);
 field.format=T.RGFormat;field.minFilter=field.magFilter=T.LinearFilter;
@@ -33,11 +108,11 @@ field.wrapS=field.wrapT=field.wrapR=T.RepeatWrapping;field.needsUpdate=true;
 const rt=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
 const quad=new T.PlaneGeometry(2,2), screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const vertexShader=`varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-const screenSize={value:new T.Vector2()};const U={screenSize,field:{value:field},eye:{value:new T.Vector3()},frustum:{value:new T.Matrix4()},clock:{value:0},steps:{value:36}};
+const screenSize={value:new T.Vector2()};const U={route:{value:new T.Vector3()},screenSize,field:{value:field},eye:{value:new T.Vector3()},frustum:{value:new T.Matrix4()},clock:{value:0},steps:{value:36}};
 const cloud=new T.Mesh(quad,new T.ShaderMaterial({vertexShader,uniforms:U,fragmentShader:`
 precision highp sampler3D;
 uniform sampler3D field;uniform vec2 screenSize;
-uniform vec3 eye;
+uniform vec3 route;uniform vec3 eye;
 uniform mat4 frustum;
 uniform float clock;
 uniform int steps;
@@ -54,10 +129,10 @@ void main(){
   float ds=(end-4.)*(.24+1.52*u)/float(steps);
   vec3 p=eye+rd*s;
   if(p.y>218.)break;
-  float path=68.*sin((-p.z-300.)*.00313333);
+  float path=route.x+route.z*s;
   float h=p.y;
   float side=abs(p.x-path*.79+14.*sin(p.z*.016));
-  float arch=length(vec2(side,(h-40.)*.74));
+  float arch=length(vec2(side,(h-route.y)*.74));
   float wall=smoothstep(38.,124.,arch)*(1.-smoothstep(134.,226.,arch));
   float strand=exp(-pow(abs((h-23.)*.043),2.))*smoothstep(.73,.97,cos((p.z+171.)*.0098));
   float floorMist=1.-smoothstep(1.,18.,h);
@@ -113,14 +188,17 @@ function resetRig(){turn=lift=thrust=lens=0;close=view}
 function follow(dt,boost,now){
   const chase=mode===1,menu=mode===0;
   const smooth=(a,b,k)=>T.MathUtils.damp(a,b,k,chase?dt:0);
-  turn=smooth(turn,vx/94,6);lift=smooth(lift,vy/54,6);
+  const here=path(track,d,choice),ahead=path(track,d+166,choice);
+  yaw=smooth(yaw,scenic?0:clamp((ahead.x-here.x)/166,-.75,.75),5);
+  pitch=smooth(pitch,scenic?0:clamp((ahead.y-here.y)/166,-.45,.45),4);
+  turn=smooth(turn,clamp(vx/128,-1,1),6);lift=smooth(lift,clamp(vy/82,-1,1),6);
   thrust=smooth(thrust,boost?1:0,boost?10:5);
   lens=smooth(lens,(v-120)/210,5);
   close=smooth(close,view,6);
   const phase=menu?now*.001:t;
   engine(phase,menu?.04:lens,thrust,turn);
   ship.position.set(x,y+(menu?.14*Math.sin(phase*1.6):0),0);
-  ship.rotation.set(lift*.22,-turn*.22,-turn*.57,'YXZ');
+  ship.rotation.set(lift*.19+pitch*.28,-turn*.21-yaw*.53,-turn*.57,'YXZ');
   if(menu){
     ship.rotation.y=-.83+.2*Math.sin(phase*.42);
     ship.rotation.z=.08;
@@ -130,8 +208,10 @@ function follow(dt,boost,now){
   }else{
     ship.scale.setScalar(1);
     const height=5.6-close*1.48;
-    cam.position.set(x-turn*2.85,y+height-lift*.58+thrust*.034*Math.sin(phase*35),15.8-close*3.1+1.1*lens);
-    cam.lookAt(x+turn*3,y+3.1+lift*2.7,-23);
+    const reach=15.8-close*3.1+1.1*lens;
+    const pan=yaw*.66+turn*.12,tilt=pitch*.52+lift*.07;
+    cam.position.set(x-pan*reach,y+height-tilt*reach+thrust*.034*Math.sin(phase*35),reach);
+    cam.lookAt(x+pan*23,y+3.1+tilt*23,-23);
     cam.rotateZ(-turn*.079);
     cam.fov=56+13*lens+4*thrust+close*3;
     if(scenic){
@@ -147,7 +227,9 @@ function draw(){
  const width=Math.min([592,840,416][quality],innerWidth);rt.setSize(width,Math.ceil(width/cam.aspect));
  U.steps.value=[36,48,26][quality];
  cam.updateMatrixWorld();U.frustum.value.copy(cam.matrixWorld).setPosition(0,0,0).multiply(cam.projectionMatrixInverse);
- U.eye.value.copy(cam.position);U.eye.value.z-=d;U.clock.value=t;
+ U.eye.value.copy(cam.position);U.eye.value.z-=d;U.clock.value=t;const world=scenic?{x:0,y:30}:path(track,d);
+ const distant=scenic?world:path(track,d+360);
+ U.route.value.set(world.x,world.y,(distant.x-world.x)/360);
  lines.visible=mode!==0;lines.position.set(x,y,0);lines.material.uniforms.at.value=d;lines.material.uniforms.rush.value=rush;
  r.autoClear=false;r.setRenderTarget(rt);r.clear();r.render(cloud,screenCam);r.setRenderTarget(null);r.clear();r.render(back,cam);r.render(overlay,screenCam);r.clearDepth();r.render(scene,cam);
 }
@@ -168,7 +250,7 @@ for(let j=0;j<68;j++){
 function billows(){r.getDrawingBufferSize(screenSize.value);
  for(const {puff,sign,a,z,rad} of layers){
  const dist=(z-d%940+940)%940;
- puff.position.set(48*Math.sin((d+dist-300)*.00313)+sign*rad*Math.cos(a),30+rad*.8*Math.sin(a),-dist);
+ puff.position.set((scenic?48*Math.sin((d+dist-300)*.00313):path(track,d+dist).x)+sign*rad*Math.cos(a),(scenic?30:path(track,d+dist).y)+rad*.8*Math.sin(a),-dist);
  puff.material.uniforms.opacity.value=.97*T.MathUtils.smoothstep(dist,48,180)*(1-T.MathUtils.smoothstep(dist,690,935));
  }
 }
@@ -181,12 +263,18 @@ addEventListener('keydown',ev=>{
 });
 
 let mode=0,keys={},x,y,vx,vy,v,d,t,e,i,hits,flash=0;
-function reset(){resetRig();x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
+function reset(){resetRig();choice=yaw=pitch=0;history=[];el('progress').style.width='0';x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
 reset();
 function play(){if(mode!==2)reset();mode=1;el('panel').hidden=true}
 function pause(){if(mode!==1)return;mode=2;keys={};el('panel').hidden=false;el('start').textContent='WEITER　 ↵'}
-el('start').onclick=play;
-onkeydown=a=>{keys[a.code]=1;if(a.repeat)return;if(a.code==='Space')a.preventDefault();if(a.code==='Enter'&&mode!==1)play();if(a.code==='KeyR'&&scenic){scenic=false;ship.visible=true;document.querySelectorAll("header,footer,#msg").forEach(n=>n.style.display="")}if(a.code==='KeyR'){reset();play()}if(a.code==='KeyP')mode===2?play():pause();if(a.code==='KeyC'&&!scenic)view=1-view;if(a.code==='KeyQ'){quality=(quality+1)%3;resize()}};
+el('start').onclick=()=>{el('start').blur();play()};
+onkeydown=a=>{keys[a.code]=1;if(a.repeat)return;
+if(a.code==='Escape'){
+ scenic=false;ship.visible=true;keys={};mode=0;
+ document.querySelectorAll('header,footer,#msg').forEach(n=>n.style.display='');
+ el('panel').hidden=false;selectTrack(selected);return;
+}
+if(a.code==='Digit1'||a.code==='Digit2')selectTrack(a.code==='Digit1'?0:1);if(a.code==='Space')a.preventDefault();if(a.code==='Enter'&&mode!==1){a.preventDefault();play()}if(a.code==='KeyR'&&scenic){scenic=false;ship.visible=true;document.querySelectorAll("header,footer,#msg").forEach(n=>n.style.display="")}if(a.code==='KeyR'){reset();play()}if(a.code==='KeyP')mode===2?play():pause();if(a.code==='KeyC'&&!scenic)view=1-view;if(a.code==='KeyQ'){quality=(quality+1)%3;resize()}};
 onkeyup=a=>keys[a.code]=0;onblur=()=>{keys={};pause()};
 let last=performance.now(),frames=0,stamp=last;
 const axis=(a,b)=>(keys[a]||0)-(keys[b]||0),clamp=T.MathUtils.clamp;
@@ -194,24 +282,16 @@ function tick(now){
 let dt=Math.min(.08,(now-last)/1000);last=now;
 let boost=mode===1&&keys.Space&&e>0;
 if(mode===1){
-t+=dt;vx+=((axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft'))*94-vx)*(1-Math.exp(-7*dt));
-vy+=((axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown'))*54-vy)*(1-Math.exp(-7*dt));
-x=clamp(x+vx*dt,-140,140);y=clamp(y+vy*dt,2,95);e=clamp(e+dt*(boost?-28:y<6?23:0),0,100);
-v+=((boost?330:185)-v)*(1-Math.exp(-2*dt));d+=v*dt;
-if(!scenic&&d>=(i+1)*300){
-let p=gates[i].position,ok=Math.hypot(x-p.x,y-p.y)<=21;if(ok)hits++;i++;
-el('msg').textContent=ok?'TREFFER':'VERPASST  +3 s';flash=t+.68;
-if(i===16){mode=3;el('panel').hidden=false;el('panel').querySelector('h1').textContent=(t+3*(16-hits)).toFixed(2)+' s';el('start').textContent='NOCHMAL　 ↵';el('msg').textContent=hits+' / 16 TORE'}
+for(let remaining=dt;remaining>0&&mode===1;remaining-=1/120)advance(Math.min(remaining,1/120),boost);
+if(mode===1&&t>flash)el('msg').textContent='';
 }
-if(t>flash)el('msg').textContent='';
-}
-if(mode!==3)el('panel').querySelector('h1').textContent='LUNAR VEIL';
-gates.forEach((g,j)=>{g.visible=mode!==0&&!scenic&&j>=i&&j<i+3;g.position.z=d-(j+1)*300;g.children[0].material.color.setHex(i===j?0x86ffff:0xc9a4ff)});
+if(mode!==3)el('panel').querySelector('h1').textContent=track.name.toUpperCase();
+navigation();
 follow(dt,boost,now);
-sky.repeat.x=Math.min(1,cam.aspect*9/16);sky.offset.x=(1-sky.repeat.x)*.5;sky.repeat.y=Math.min(1,16/9/cam.aspect);sky.offset.y=(1-sky.repeat.y)*.5+(scenic?-.032:.026)*sky.repeat.y;
+sky.repeat.x=Math.min(1,cam.aspect*9/16);sky.offset.x=(1-sky.repeat.x)*.5;sky.repeat.y=Math.min(1,16/9/cam.aspect);sky.offset.y=(1-sky.repeat.y)*.5+(scenic?-.032:.05-pitch*.23-lift*.03)*sky.repeat.y;
 sea.material.uniforms.offset.value=d;sea.material.uniforms.time.value=t;
 el('speed').textContent=mode?Math.round(v*3.6):0;el('energy').style.width=e+'%';el('alt').textContent=Math.round(y)+' M  /  BOOST '+Math.round(e)+'%';
-el('hud').textContent=hits+' / 16 TORE　 '+t.toFixed(2)+' s　 +'+(i-hits)*3+' s';
+el('hud').textContent=hits+' / 24 TORE　 '+t.toFixed(2)+' s　 +'+(i-hits)*3+' s';
 frames++;if(now-stamp>500){el('fps').textContent=Math.round(frames*1000/(now-stamp))+' FPS　·　'+Math.round(r.getPixelRatio()*100)+' %';frames=0;stamp=now}
 billows();draw();requestAnimationFrame(tick)}
 requestAnimationFrame(tick)

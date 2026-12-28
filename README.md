@@ -1,8 +1,8 @@
 # Aether Rush · Lunar Veil
 
-Three.js-Flugrennspiel · Prototyp 0.3
+Three.js-Flugrennspiel · Prototyp 0.4
 
-![Kestrel 03 im Flug](Kestrel-0.3.jpg)
+![Die erste Gabelung auf Lunar Veil](Gabelung-0.4.jpg)
 
 Die Kestrel 03 hat zwei Plasmatriebwerke. Im Boost wechseln die Leuchtspuren von Cyan zu Violett. Die Kamera folgt der Schräglage und erweitert beim Beschleunigen das Sichtfeld.
 
@@ -13,10 +13,19 @@ Die Kestrel 03 hat zwei Plasmatriebwerke. Im Boost wechseln die Leuchtspuren von
 
 Das Repository herunterladen, das ZIP entpacken und **index.html** in einem Browser mit WebGL 2 öffnen. Alle Spieldaten sind eingebettet. Für den Flug ist keine Internetverbindung erforderlich.
 
-Mit **Enter** beginnt der Zeitflug über 4,8 km. Jedes der 16 verpassten Tore kostet drei Sekunden. Mit **F** startest du den Freiflug ohne Anzeigen und Tore. Ein erneuter Druck startet ein neues Rennen.
+Wähle die Strecke im Startmenü und starte mit **Enter**. Beide Strecken haben 24 Tore. Pro verpasstem Tor kommen drei Sekunden zur Flugzeit hinzu.
+
+- **1 · Lunar Veil** bietet weite Kurven und stärkere Flughilfe.
+- **2 · Nova Rift** hat engere Kurven, weniger Unterstützung und einen Aufstieg bis zum Tor auf 168 m Höhe.
+
+An Tor 6 und 16 teilt sich der Kurs. Fliege durch das türkise Tor links unten für die breite Tiefroute oder durch das pinke Tor rechts oben für die engere Höhenroute. Wenn du das pinke Einstiegstor triffst, erhältst du bis zu 30 Prozentpunkte Boostenergie. Wenn du beide Tore verfehlst, zählt der nähere Weg und du erhältst die normale Zeitstrafe. Die Wege treffen sich an Tor 10 und 20 wieder.
+
+Die Flughilfe folgt einem Teil der Kurven und Höhenänderungen. Mit A/D und W/S korrigierst du die Fluglinie. Mit **F** startest du den Freiflug ohne Anzeigen und Tore. Ein erneuter Druck startet ein neues Rennen.
 
 | Taste | Funktion |
 |---|---|
+| 1 / 2 | Strecke im Menü wählen |
+| Esc | Zurück zur Streckenwahl |
 | A / D | Links und rechts lenken |
 | W / S | Steigen und sinken |
 | Leertaste | Boost nutzen, unter 6 m Höhe ohne Boost aufladen |
@@ -34,7 +43,7 @@ npm ci
 node build.cjs
 ```
 
-Der Build erzeugt index.html aus game.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
+Der Build erzeugt index.html aus game.js, course.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
 
 ### Texturen neu erzeugen (optional)
 

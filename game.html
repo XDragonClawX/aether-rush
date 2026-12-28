@@ -1,8 +1,33 @@
-<!doctype html><html lang=de><meta charset=utf-8><link rel="icon" href="data:,"><title>Aether Rush 0.3 · Lunar Veil</title>
+<!doctype html><html lang=de><meta charset=utf-8><link rel="icon" href="data:,"><title>Aether Rush 0.4 · Lunar Veil</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#060822;color:white;font:600 14px Segoe UI,sans-serif;overflow:hidden;text-shadow:0 2px 6px #03031b}canvas{position:absolute;inset:0;z-index:-1}header,footer{display:flex;justify-content:space-between;align-items:center;position:absolute;width:100%;padding:3vw 4vw}footer{bottom:0;background:linear-gradient(transparent,#070723dd);align-items:end}header{background:linear-gradient(#050421aa,transparent)}b{font:italic 900 clamp(20px,3vw,46px) Arial;letter-spacing:-.04em}small{display:block;color:#89fcff;font:bold 12px monospace;letter-spacing:.18em;margin:5px 0}#panel{position:absolute;left:6%;top:30%;background:linear-gradient(100deg,#090621ed,#10093481);padding:24px 32px;border-left:3px solid #6afff8;line-height:1.9}h1{font:italic 900 clamp(32px,4.6vw,82px) Arial;margin:5px 0;letter-spacing:-.06em}button{background:#87fff3;border:none;padding:14px 26px;color:#0b0c2e;font:bold 15px Arial;cursor:pointer;margin-top:16px;transform:skew(-8deg)}#msg{position:absolute;top:21%;text-align:center;width:100%;letter-spacing:.15em}i{display:block;width:20vw;background:#ffffff42;transform:skew(-20deg)}em{display:block;height:8px;background:#80fff6;box-shadow:0 0 15px cyan}#hud{text-align:right;font:16px monospace}@media(max-height:620px){#panel{top:18%;line-height:1.4;padding:12px}}
-#panel{top:48%;transform:translateY(-50%);left:4%}@media(max-height:500px){#panel{font-size:12px;line-height:1.28}h1{font-size:24px}button{margin-top:5px}} </style>
-<header><div><strong>Λ E T H E R　/　R U S H</strong><small>0.3　 /　 LUNAR VEIL</small></div><div id=hud></div></header>
-<div id=msg></div><div id=panel><small>KESTREL 03　 /　 4,8 KM</small><h1>LUNAR VEIL</h1>Fliege durch 16 Tore. Jedes verpasste Tor kostet 3 s.<br>A / D　Lenken　 ·　 W / S　Steigen / Sinken<br>Leertaste　Boost　 ·　 Tiefflug unter 6 m lädt nach<br>P　Pause　 ·　 R　Neustart　 ·　 Q　Grafikqualität<br>C　Kamera　 ·　 F　Freiflug<br><button id=start>FLUG STARTEN　 ↵</button></div>
+#panel{top:48%;transform:translateY(-50%);left:4%}@media(max-height:500px){#panel{font-size:12px;line-height:1.28}h1{font-size:24px}button{margin-top:5px}}
+#panel{background:linear-gradient(115deg,#07091cf5,#17112fcb);line-height:1.75;max-width:94vw;padding:20px 28px}
+h1{font-size:clamp(28px,4vw,70px)}
+#routes{margin:10px 0 14px}
+.route{margin:0 6px 0 0;padding:9px 13px;background:#1a2039;border:1px solid #65759c;font:600 13px 'Segoe UI';color:white}
+.route[aria-pressed=true]{color:#10202a;background:#84fff6;border-color:#84fff6}
+#nav{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#100d27aa;padding:7px 14px;letter-spacing:.07em;font:bold 15px monospace;white-space:nowrap}
+#progress{position:absolute;top:0;left:0;height:3px;background:#89ffff;box-shadow:0 0 12px #69eaff}
+#summary,span{color:#86fff5}#panel strong,#nav strong{color:#ff83ce}
+#msg{top:17%;pointer-events:none}
+@media(max-height:700px){#panel{font-size:13px;padding:13px 20px;line-height:1.52}h1{font-size:32px}#routes{margin:6px 0}#start{margin-top:8px;padding:10px 20px}}
+@media(max-width:800px){#nav{top:14%}#msg{top:24%}#hud{font-size:12px}#panel{left:2%}}
+</style>
+<header><div><strong>Λ E T H E R　/　R U S H</strong><small id=name>0.4　 /　 LUNAR VEIL</small></div><div id=hud></div></header>
+<div id=progress></div><div id=nav hidden></div><div id=msg></div>
+<div id=panel>
+<small>KESTREL 03　/　24 TORE　/　2 GABELUNGEN</small>
+<h1>LUNAR VEIL</h1>
+<div id=summary hidden></div>
+<div id=routes><button class=route aria-pressed=true>1　Lunar Veil</button><button class=route aria-pressed=false>2　Nova Rift</button></div>
+An den Gabelungen wählst du im Flug.<br>
+<span>↙ Tief & breit</span>　oder　<strong>Hoch & eng ↗　+30 % Boost</strong><br>
+Jedes verpasste Tor kostet 3 Sekunden.<br>
+A / D　Lenken　 ·　 W / S　Steigen / Sinken<br>
+Leertaste　Boost　 ·　 Unter 6 m Energie laden<br>
+P　Pause　 ·　 R　Neustart　 ·　 Q　Grafikqualität<br>
+C　Kamera　 ·　 F　Freiflug　 ·　 Esc　Menü<br>
+<button id=start>FLUG STARTEN　 ↵</button></div>
 <footer><div><b id=speed>0</b> KM/H<small id=fps></small></div><div><small id=alt></small><i><em id=energy></em></i></div></footer>
 <script>GAMECODE</script></html>
