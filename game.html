@@ -1,4 +1,4 @@
-<!doctype html><html lang=de><meta charset=utf-8><link rel="icon" href="data:,"><title>Aether Rush 0.4 · Lunar Veil</title>
+<!doctype html><html lang=de><meta charset=utf-8><link rel="icon" href="data:,"><title>Aether Rush 0.5 · Lunar Veil</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#060822;color:white;font:600 14px Segoe UI,sans-serif;overflow:hidden;text-shadow:0 2px 6px #03031b}canvas{position:absolute;inset:0;z-index:-1}header,footer{display:flex;justify-content:space-between;align-items:center;position:absolute;width:100%;padding:3vw 4vw}footer{bottom:0;background:linear-gradient(transparent,#070723dd);align-items:end}header{background:linear-gradient(#050421aa,transparent)}b{font:italic 900 clamp(20px,3vw,46px) Arial;letter-spacing:-.04em}small{display:block;color:#89fcff;font:bold 12px monospace;letter-spacing:.18em;margin:5px 0}#panel{position:absolute;left:6%;top:30%;background:linear-gradient(100deg,#090621ed,#10093481);padding:24px 32px;border-left:3px solid #6afff8;line-height:1.9}h1{font:italic 900 clamp(32px,4.6vw,82px) Arial;margin:5px 0;letter-spacing:-.06em}button{background:#87fff3;border:none;padding:14px 26px;color:#0b0c2e;font:bold 15px Arial;cursor:pointer;margin-top:16px;transform:skew(-8deg)}#msg{position:absolute;top:21%;text-align:center;width:100%;letter-spacing:.15em}i{display:block;width:20vw;background:#ffffff42;transform:skew(-20deg)}em{display:block;height:8px;background:#80fff6;box-shadow:0 0 15px cyan}#hud{text-align:right;font:16px monospace}@media(max-height:620px){#panel{top:18%;line-height:1.4;padding:12px}}
 #panel{top:48%;transform:translateY(-50%);left:4%}@media(max-height:500px){#panel{font-size:12px;line-height:1.28}h1{font-size:24px}button{margin-top:5px}}
@@ -13,21 +13,47 @@ h1{font-size:clamp(28px,4vw,70px)}
 #msg{top:17%;pointer-events:none}
 @media(max-height:700px){#panel{font-size:13px;padding:13px 20px;line-height:1.52}h1{font-size:32px}#routes{margin:6px 0}#start{margin-top:8px;padding:10px 20px}}
 @media(max-width:800px){#nav{top:14%}#msg{top:24%}#hud{font-size:12px}#panel{left:2%}}
+
+#panel{max-height:92vh;overflow:auto;top:50%;line-height:1.55}
+#routes{margin:8px 0}
+#settings{margin-bottom:12px}
+#settings button,#level,#home{font:600 13px Segoe UI;color:#fff;padding:7px 12px;border:1px solid #687fa2;background:#101536;margin:0 3px 0 0}
+#settings button[aria-pressed=true]{border-color:#f59bff;background:#532463}
+#level{cursor:pointer}
+#count{position:absolute;top:29%;font:italic 900 clamp(60px,10vw,140px) Arial;text-shadow:0 0 36px #40befa;text-align:center;width:100%;pointer-events:none}
+#places{position:absolute;left:4%;top:19%;background:linear-gradient(95deg,#080821e8,#110e3088);border-left:2px solid #87fff3;padding:10px 12px;width:154px}
+#places b{font-size:32px}
+#places small{display:inline;margin-left:6px;letter-spacing:.08em}
+#board>div,#table>div{display:grid;grid-template-columns:20px 1fr auto;font:600 13px/1.8 monospace;padding:1px 5px}
+#board>div>div:last-child,#table>div>div:nth-child(n+3){text-align:right}
+.own{background:#49fbd933;color:#94fff6}
+#table{margin:10px 0}
+#table>div{grid-template-columns:42px 65px 62px 65px 78px}
+#table>div:first-child{color:#b4afcf}
+#home{margin-left:10px;padding:13px 15px}
+.pilot{position:absolute;top:0;left:0;pointer-events:none;font:bold 10px monospace;letter-spacing:.1em;background:#070521ba;border-bottom:1px solid;padding:2px 6px}
+@media(max-height:650px){#panel{font-size:13px;line-height:1.45}#places{top:21%}#board>div{line-height:1.4}}
+@media(max-width:750px){#places{width:auto}#board{display:none}#places b{font-size:22px}}
 </style>
-<header><div><strong>Λ E T H E R　/　R U S H</strong><small id=name>0.4　 /　 LUNAR VEIL</small></div><div id=hud></div></header>
+<header><div><strong>Λ E T H E R　/　R U S H</strong><small id=name>0.5　 /　 LUNAR VEIL</small></div><div id=hud></div></header>
+<div id=places hidden><b id=pos>5</b><small>/ 6　PLATZ</small><div id=board></div></div>
+<div id=count hidden></div>
 <div id=progress></div><div id=nav hidden></div><div id=msg></div>
 <div id=panel>
 <small>KESTREL 03　/　24 TORE　/　2 GABELUNGEN</small>
 <h1>LUNAR VEIL</h1>
 <div id=summary hidden></div>
 <div id=routes><button class=route aria-pressed=true>1　Lunar Veil</button><button class=route aria-pressed=false>2　Nova Rift</button></div>
-An den Gabelungen wählst du im Flug.<br>
+<div id=settings><button id=race aria-pressed=true>Rennen · 6</button><button id=solo aria-pressed=false>Zeitflug</button>
+<select id=level aria-label="KI-Stärke"><option value=0>Einsteiger</option><option value=1 selected>Sport</option><option value=2>Profi</option></select></div>
+<div id=table hidden></div>
+<div id=instructions>An den Gabelungen wählst du im Flug.<br>
 <span>↙ Tief & breit</span>　oder　<strong>Hoch & eng ↗　+30 % Boost</strong><br>
 Jedes verpasste Tor kostet 3 Sekunden.<br>
 A / D　Lenken　 ·　 W / S　Steigen / Sinken<br>
 Leertaste　Boost　 ·　 Unter 6 m Energie laden<br>
 P　Pause　 ·　 R　Neustart　 ·　 Q　Grafikqualität<br>
 C　Kamera　 ·　 F　Freiflug　 ·　 Esc　Menü<br>
-<button id=start>FLUG STARTEN　 ↵</button></div>
+</div><button id=start>RENNEN STARTEN　 ↵</button><button id=home hidden>Menü</button></div>
 <footer><div><b id=speed>0</b> KM/H<small id=fps></small></div><div><small id=alt></small><i><em id=energy></em></i></div></footer>
 <script>GAMECODE</script></html>
