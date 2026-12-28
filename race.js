@@ -1,3 +1,4 @@
+import {collide,hullState,service,output} from './collision.js';
 import {path,slope,station,radius,fork} from './course.js';
 import * as T from 'three';
 
@@ -11,13 +12,14 @@ const field=[
 ];
 export function newGrid(){
  return field.map(([name,color,x,d,pace,a,b],id)=>({
-   id,name,color,x,d,pace,a,b,y:24+(id%2?2:-1),vx:0,vy:0,v:120,
+   ...hullState(),id,name,color,x,d,pace,a,b,y:24+(id%2?2:-1),vx:0,vy:0,v:120,
    gates:0,miss:0,finish:null,energy:100,boost:false,side:0
  }));
 }
-export function stepAI(bots,track,level,time,dt,player){
+export function stepAI(bots,track,level,time,dt,player,emit){
  for(const b of bots){
    if(b.finish!==null)continue;
+   service(b,dt);
    const n=b.d/track.step;
    // Decide before each fork, then keep the line until the merge.
    if(n>=4.75&&n<10.15||n>=14.75&&n<20.15){
@@ -31,20 +33,20 @@ export function stepAI(bots,track,level,time,dt,player){
    const p=path(track,b.d,b.side);
    const pressure=player&&Math.abs(player.d-b.d)<35;
    const window=Math.round((time+b.id*2.35)*1e6)%10700000/1e6;
-   b.boost=b.energy>0&&time>1.3&&Math.abs(dx)<.43&&
+   b.boost=!b.repair&&b.energy>0&&time>1.3&&Math.abs(dx)<.43&&
      (window<1.17||pressure&&window<1.85||n>22.4);
    if(b.boost)b.energy=Math.max(0,b.energy-28*dt);
    const speed=b.pace+[-17,-4,4][level]+5*Math.sin(time*1.15+b.id*2)
       -Math.abs(dx)*[26,15,7][level]+(b.boost?[64,88,119][level]:0);
-   b.v=T.MathUtils.damp(b.v,speed,2,dt);
-   const forward=b.v/Math.hypot(1,dx,dy);
+   b.v=T.MathUtils.damp(b.v,speed*output(b),2,dt);
+   const forward=b.forward=b.v/Math.hypot(1,dx,dy);
    // Correct cross-track error while avoiding nearby ships. No rubber-banding.
    let lane=field[b.id][2]*.74+Math.sin(time*1.9+b.id)*4;
    for(const o of bots){
      if(o!==b&&Math.abs(o.d-b.d)<16&&Math.abs(o.x-b.x)<10)
        lane+=Math.sign(b.x-o.x||b.id-o.id)*6;
    }
-   if(pressure&&Math.abs(player.x-b.x)<11)lane+=Math.sign(b.x-player.x||1)*8;
+   if(pressure&&Math.abs(player.x-b.x)<9)lane+=Math.sign(b.x-player.x||1)*4;
    const lineError=[23,14,5][level]*Math.sin(1.34*time+2.4*b.id);
    const aimX=p.x+lane+lineError,aimY=p.y+Math.cos(1.73*time+b.id)*6;
    const response=[3.9,5.6,8.5][level];
@@ -61,11 +63,12 @@ export function stepAI(bots,track,level,time,dt,player){
    b.gates++;
    if(gate===24){b.d=at;b.finish=time+u*dt}
  }
+ collide(bots,player,dt,time+dt,emit);
 }
 
 export function results(bots,track,level,player){
  // Advance only the remaining competitors on a copy, with the player off course.
- const rest=bots.map(b=>({...b}));
+ const rest=bots.map(b=>({...b,locks:{...b.locks}}));
  for(let k=0;rest.some(b=>b.finish===null);k++){
    stepAI(rest,track,level,player.finish+k/120,1/120,null);
  }
@@ -106,6 +109,8 @@ export function makeFleet(scene,ship,lamp){
      body.visible=visible&&gap> -4&&gap<690&&b.finish===null;
      if(!body.visible)continue;
      body.position.set(b.x,b.y,-gap);
+     body.visible=!b.repair||Math.floor(b.repair*9)%3!==1;
+     tag.textContent=b.name.toUpperCase()+(b.repair?' · REP':b.hp<100?' · '+b.hp+'%':'');
      body.rotation.set(Math.atan2(b.vy,b.v),-Math.atan2(b.vx,b.v),T.MathUtils.clamp(-b.vx*.004,-.58,.58),'YXZ');
      for(const {jet,glow} of jets){jet.scale.z=b.boost?7:2.7;glow.scale.setScalar(b.boost?6:3.7)}
      if(gap<6||gap>250)continue;

@@ -36,11 +36,12 @@ function selectTrack(j){
 document.querySelectorAll('.route').forEach((b,j)=>b.onclick=()=>{selectTrack(j);b.blur()});
 function advance(dt,boost){
  const startTime=t;
+ service(hull,dt);boost=boost&&!hull.repair&&e>0;
  const sx=axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft');
  const sy=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown');
  const [dx,dy]=scenic?[0,0]:slope(track,d,choice);
  const center=scenic?{x:0,y:24}:path(track,d,choice);
- v+=((boost?330:185)-v)*(1-Math.exp(-2*dt));
+ v+=((boost?330:185)*output(hull)-v)*(1-Math.exp(-2*dt));
  const forward=v/Math.hypot(1,dx,dy);
  const old=d,ox=x,oy=y;
  // Follow part of the track gradient. Players choose their line and altitude.
@@ -54,7 +55,13 @@ function advance(dt,boost){
  d+=forward*dt;t+=dt;
  if(scenic)return;
  const n=i+1,at=n*track.step;
- if(competing())stepAI(bots,track,level,startTime,n===24&&d>=at?dt*(at-old)/(d-old):dt,{x,d});
+ if(competing()){
+   const dtRace=n===24&&d>=at?dt*(at-old)/(d-old):dt;
+   Object.assign(hull,{id:5,x,y,vx,vy,v,d,forward,finish:null});
+   stepAI(bots,track,level,startTime,dtRace,hull,fx.burst);
+   ({x,y,vx,vy,v}=hull);
+   y=clamp(y,2,218);
+ }
  if(d<at)return;
  const u=(at-old)/(d-old),px=ox+(x-ox)*u,py=oy+(y-oy)*u;
  const dist=s=>{let p=station(track,n,s);return Math.hypot(px-p.x,py-p.y)};
@@ -65,7 +72,7 @@ function advance(dt,boost){
  }
  const branch=fork(n)?choice:0;
  const ok=dist(branch)<=radius(branch);
- let message=ok?'TREFFER':'VERPASST  +3 s';
+ let message=ok?'TOR PASSIERT':'VERPASST  +3 s';
  if(ok){
    hits++;
    if(entry&&choice>0){e=Math.min(100,e+30);message='HÖHENROUTE · BOOST GELADEN'}
@@ -86,7 +93,7 @@ function advance(dt,boost){
 function navigation(){
  routes.forEach((g,j)=>g.root.visible=!scenic&&mode!==0&&selected===j);
  if(mode!==0&&!scenic)routes[selected].update(d,i,choice);
- el('name').textContent='0.5  /  '+track.name.toUpperCase();
+ el('name').textContent='0.6  /  '+track.name.toUpperCase();
  el('routes').hidden=mode!==0;
  el('summary').hidden=mode!==3;
  el('nav').hidden=mode!==1||scenic;
@@ -180,6 +187,10 @@ const ctx=glowCanvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,6
 ['#ffffff','#76fcffee','#2a8bff77','#6633ff22','#3600ff00'].forEach((s,j)=>grad.addColorStop([0,.09,.23,.54,1][j],s));ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
 const lamp=new T.CanvasTexture(glowCanvas);
 import {makeKestrel} from './kestrel.js';
+import {hullState,service,output} from './collision.js';
+import {impactFX} from './impact.js';
+const fx=impactFX(scene,lamp);
+let hull=hullState();
 const engine=makeKestrel(ship,lamp);
 import {newGrid,stepAI,results,makeFleet} from './race.js';
 const displayFleet=makeFleet(scene,ship,lamp);
@@ -207,6 +218,16 @@ function showFinish(){
 function raceDisplay(){
  const active=competing()&&mode===1;
  el('places').hidden=!active;
+ el('integrity').hidden=!active;
+ const age=t-hull.lastHit,critical=hull.hp<=30;
+ const intensity=active?Math.min(1,hull.lastDamage/42)*Math.exp(-5*age):0;
+ el('edge').style.opacity=active?Math.min(.83,intensity+(critical ? .16 : 0)):0;
+ el('injury').hidden=!active||(!hull.repair&&age>1.16);
+ el('damage').style.color=critical?'#ff604c':hull.hp<70?'#ffbe63':'#88f8ff';
+ el('armor').style.width=hull.hp+'%';
+ el('damage').textContent='HÜLLE　'+hull.hp+' %';
+ el('injury').textContent=hull.repair?'NOTREPARATUR　'+hull.repair.toFixed(1)+' s':'AUFPRALL　−'+hull.lastDamage+' %';
+ el('armor').style.background=el('damage').style.color;
  el('settings').hidden=mode!==0;
  el('instructions').hidden=mode===3;
  el('table').hidden=mode!==3||!race;
@@ -245,7 +266,7 @@ function follow(dt,boost,now){
   lens=smooth(lens,(v-120)/210,5);
   close=smooth(close,view,6);
   const phase=menu?now*.001:t;
-  engine(phase,menu?.04:lens,thrust,turn);
+  engine(phase,menu||hull.repair ? .04 : lens,hull.repair?0:thrust,turn);
   ship.position.set(x,y+(menu?.14*Math.sin(phase*1.6):0),0);
   ship.rotation.set(lift*.19+pitch*.28,-turn*.21-yaw*.53,-turn*.57,'YXZ');
   if(menu){
@@ -312,9 +333,9 @@ addEventListener('keydown',ev=>{
 });
 
 let mode=0,keys={},x,y,vx,vy,v,d,t,e,i,hits,flash=0;
-function reset(){bots=newGrid();countdown=competing()?3:0;resetRig();choice=yaw=pitch=0;history=[];el('progress').style.width='0';x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
+function reset(){hull=hullState();fx.clear();bots=newGrid();countdown=competing()?3:0;resetRig();choice=yaw=pitch=0;history=[];el('progress').style.width='0';x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
 reset();
-function play(){document.activeElement?.blur();if(mode!==2)reset();mode=1;el('panel').hidden=true}
+function play(){document.activeElement?.blur();if(competing())fx.enableSound();if(mode!==2)reset();mode=1;el('panel').hidden=true}
 function pause(){if(mode!==1)return;mode=2;keys={};el('panel').hidden=false;el('start').textContent='WEITER　 ↵'}
 el('start').onclick=()=>{el('start').blur();play()};
 onkeydown=a=>{keys[a.code]=1;if(a.repeat)return;
@@ -330,14 +351,20 @@ let dt=Math.min(.08,(now-last)/1000);last=now;
 if(mode===1&&countdown>0){
  const used=Math.min(dt,countdown);countdown-=used;dt-=used;
 }
-let boost=mode===1&&!countdown&&keys.Space&&e>0;
+let boost=mode===1&&!countdown&&!hull.repair&&keys.Space&&e>0;
 if(mode===1){
 for(let remaining=dt;remaining>0&&mode===1;remaining-=1/120)advance(Math.min(remaining,1/120),boost);
 if(mode===1&&t>flash)el('msg').textContent='';
 }
 if(mode!==3)el('panel').querySelector('h1').textContent=track.name.toUpperCase();
 navigation();raceDisplay();
-follow(dt,boost,now);
+follow(dt,boost&&!hull.repair,now);
+if(competing()&&mode!==0&&mode!==3){
+ const recoil=Math.min(1,hull.lastDamage/40)*Math.exp(-8*(t-hull.lastHit));
+ cam.rotateZ(.047*recoil*Math.sin(t*56));
+ cam.position.y+=.36*recoil*Math.cos(t*78);
+}
+fx.render(t,d,competing()&&(mode===1||mode===2));
 displayFleet(bots,d,cam,competing()&&(mode===1||mode===2));
 sky.repeat.x=Math.min(1,cam.aspect*9/16);sky.offset.x=(1-sky.repeat.x)*.5;sky.repeat.y=Math.min(1,16/9/cam.aspect);sky.offset.y=(1-sky.repeat.y)*.5+(scenic?-.032:.05-pitch*.23-lift*.03)*sky.repeat.y;
 sea.material.uniforms.offset.value=d;sea.material.uniforms.time.value=t;

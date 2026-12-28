@@ -1,8 +1,8 @@
 # Aether Rush · Lunar Veil
 
-Three.js-Flugrennspiel · Prototyp 0.5
+Three.js-Flugrennspiel · Prototyp 0.6
 
-![Startfeld auf Lunar Veil](Rennen-0.5.jpg)
+![Schockwelle beim Überholen mit Boost](Aufprall-0.6.jpg)
 
 Die Kestrel 03 hat zwei Plasmatriebwerke. Im Boost wechseln die Leuchtspuren von Cyan zu Violett. Die Kamera folgt der Schräglage und erweitert beim Beschleunigen das Sichtfeld.
 
@@ -15,7 +15,15 @@ Das Repository herunterladen, das ZIP entpacken und **index.html** in einem Brow
 
 ### Rennen oder Zeitflug
 
-Im Rennen startest du nach einem Countdown von Platz fünf gegen Vega, Echo, Nyx, Sol und Ion. Wähle Einsteiger, Sport oder Profi. Die Piloten steuern selbst, weichen anderen Schiffen aus, wählen an den Gabelungen eigene Linien und nutzen Boost. Die Schiffe können sich ohne Kollisionsschaden passieren.
+Im Rennen startest du nach einem Countdown von Platz fünf gegen Vega, Echo, Nyx, Sol und Ion. Wähle Einsteiger, Sport oder Profi. Die Piloten steuern selbst, weichen anderen Schiffen aus, wählen an den Gabelungen eigene Linien und nutzen Boost. Auch die KI-Schiffe können miteinander kollidieren.
+
+### Aufprall und Notreparatur
+
+Jedes Schiff startet mit 100 % Hülle. Bei Kontakt beeinflussen Winkel und relative Geschwindigkeit den Impuls und den Schaden. Ein Streifkontakt kostet weniger Hülle als ein direkter Aufprall mit Boost. Während eines anhaltenden Kontakts fällt der Schaden nur einmal an. Die Arcade-Physik prüft die Bewegung zwischen zwei Simulationsschritten mit vereinfachten ellipsoidförmigen Kollisionskörpern.
+
+Schäden verringern das erreichbare Tempo. Ab 30 % Hülle warnt ein roter Bildrand. Bei 0 % bremst das Schiff ab und startet eine 2,4 Sekunden lange Notreparatur. In dieser Zeit setzt der Boost aus und das Schiff ist vor weiteren Kollisionen geschützt. Anschließend fliegt es mit 65 % Hülle weiter. Ein Neustart stellt die volle Hülle wieder her.
+
+Funken, Splitter, Lichtimpuls und Druckwelle markieren den Aufprall. Bei einem eigenen Treffer kommen ein kurzer Kamerastoß und ein synthetisches Geräusch hinzu.
 
 Die Positionsanzeige zeigt die Reihenfolge auf der Strecke. Positive Meterangaben kennzeichnen einen Vorsprung des Gegners, negative einen Rückstand. An den Gabelungen zählt für den Vergleich der Fortschritt entlang der gemeinsamen Streckenachse. Im Ziel werden die noch offenen Flüge zu Ende simuliert. Die Gesamtzeit inklusive Torstrafen entscheidet über den Rang. Bei Gleichstand zählt die kürzere reine Flugzeit.
 
@@ -55,7 +63,7 @@ node race.test.cjs
 node build.cjs
 ```
 
-Der Build erzeugt index.html aus game.js, race.js, course.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
+Der Build erzeugt index.html aus game.js, race.js, collision.js, impact.js, course.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
 
 ### Texturen neu erzeugen (optional)
 
