@@ -1,6 +1,6 @@
 # Aether Rush · Lunar Veil
 
-Three.js-Flugrennspiel · Prototyp 0.6
+Three.js-Flugrennspiel · Prototyp 0.6.1
 
 ![Schockwelle beim Überholen mit Boost](Aufprall-0.6.jpg)
 
@@ -12,6 +12,17 @@ Die Kestrel 03 hat zwei Plasmatriebwerke. Im Boost wechseln die Leuchtspuren von
 
 
 Das Repository herunterladen, das ZIP entpacken und **index.html** in einem Browser mit WebGL 2 öffnen. Alle Spieldaten sind eingebettet. Für den Flug ist keine Internetverbindung erforderlich.
+
+### Handy-Steuerung
+
+![Lenken und boosten im Querformat](Touch-0.6.1.jpg)
+
+Auf Geräten mit Touchscreen erscheinen die Bedienelemente automatisch. Für eine gute Übersicht empfiehlt sich das Querformat.
+
+- Links den Stick ziehen, um zu lenken und die Höhe zu ändern. Oben steigt das Schiff, unten sinkt es.
+- Rechts **Boost** gedrückt halten. Beide Daumen können gleichzeitig steuern.
+- Oben rechts die Kamera wechseln oder pausieren. Die Pause enthält Neustart, Grafikqualität und die Rückkehr zum Menü.
+- Der Freiflug startet über die Taste im Hauptmenü. Die Grafik steht auf Touchgeräten zunächst auf Niedrig.
 
 ### Rennen oder Zeitflug
 
@@ -63,7 +74,7 @@ node race.test.cjs
 node build.cjs
 ```
 
-Der Build erzeugt index.html aus game.js, race.js, collision.js, impact.js, course.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
+Der Build erzeugt index.html aus game.js, mobile.js, race.js, collision.js, impact.js, course.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
 
 ### Texturen neu erzeugen (optional)
 

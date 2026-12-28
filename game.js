@@ -1,7 +1,8 @@
+import {mobile,touch,clearTouch,syncControls} from './mobile.js';
 import * as T from 'three';
 const el=id=>document.getElementById(id), scene=new T.Scene(),cam=new T.PerspectiveCamera(63,1,.2,2500),r=new T.WebGLRenderer({antialias:true});
 document.body.appendChild(r.domElement);
-let quality=0;function resize(){r.setPixelRatio([.8,1,.6][quality]);r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+let quality=mobile?2:0;function resize(){r.setPixelRatio([.8,1,.6][quality]);const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 onresize=resize;resize();
 const sky=new T.TextureLoader().load('SKYDATA');sky.colorSpace=T.SRGBColorSpace;scene.background=sky;
 scene.fog=new T.FogExp2(0x926acd,.00165);
@@ -37,8 +38,8 @@ document.querySelectorAll('.route').forEach((b,j)=>b.onclick=()=>{selectTrack(j)
 function advance(dt,boost){
  const startTime=t;
  service(hull,dt);boost=boost&&!hull.repair&&e>0;
- const sx=axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft');
- const sy=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown');
+ const sx=axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft')||touch.x;
+ const sy=axis('KeyW','KeyS')||axis('ArrowUp','ArrowDown')||touch.y;
  const [dx,dy]=scenic?[0,0]:slope(track,d,choice);
  const center=scenic?{x:0,y:24}:path(track,d,choice);
  v+=((boost?330:185)*output(hull)-v)*(1-Math.exp(-2*dt));
@@ -93,7 +94,7 @@ function advance(dt,boost){
 function navigation(){
  routes.forEach((g,j)=>g.root.visible=!scenic&&mode!==0&&selected===j);
  if(mode!==0&&!scenic)routes[selected].update(d,i,choice);
- el('name').textContent='0.6  /  '+track.name.toUpperCase();
+ el('name').textContent='0.6.1  /  '+track.name.toUpperCase();
  el('routes').hidden=mode!==0;
  el('summary').hidden=mode!==3;
  el('nav').hidden=mode!==1||scenic;
@@ -277,13 +278,14 @@ function follow(dt,boost,now){
     cam.fov=43;ship.scale.setScalar(Math.min(1,cam.aspect/1.58));
   }else{
     ship.scale.setScalar(1);
-    const height=5.6-close*1.48;
-    const reach=15.8-close*3.1+1.1*lens;
+    const portrait=mobile?Math.max(0,1-cam.aspect):0;
+    const height=5.6-close*1.48+portrait*3;
+    const reach=15.8-close*3.1+1.1*lens+portrait*14;
     const pan=yaw*.66+turn*.12,tilt=pitch*.52+lift*.07;
     cam.position.set(x-pan*reach,y+height-tilt*reach+thrust*.034*Math.sin(phase*35),reach);
     cam.lookAt(x+pan*23,y+3.1+tilt*23,-23);
     cam.rotateZ(-turn*.079);
-    cam.fov=56+13*lens+4*thrust+close*3;
+    cam.fov=56+13*lens+4*thrust+close*3+portrait*38;
     if(scenic){
       cam.position.y=2+y*.45;
       cam.lookAt(x+turn*4,cam.position.y+1.6+lift*3,-40);
@@ -294,7 +296,7 @@ function follow(dt,boost,now){
 }
 function draw(){
  const rush=clamp((v-120)/210,0,1);
- const width=Math.min([592,840,416][quality],innerWidth);rt.setSize(width,Math.ceil(width/cam.aspect));
+ const width=Math.min([592,840,416][quality]*Math.min(1,cam.aspect),innerWidth);rt.setSize(width,Math.ceil(width/cam.aspect));
  U.steps.value=[36,48,26][quality];
  cam.updateMatrixWorld();U.frustum.value.copy(cam.matrixWorld).setPosition(0,0,0).multiply(cam.projectionMatrixInverse);
  U.eye.value.copy(cam.position);U.eye.value.z-=d;U.clock.value=t;const world=scenic?{x:0,y:30}:path(track,d);
@@ -325,18 +327,25 @@ function billows(){r.getDrawingBufferSize(screenSize.value);
  }
 }
 let scenic=false;
-addEventListener('keydown',ev=>{
- if(ev.code!=='KeyF'||ev.repeat)return;
+addEventListener('keydown',ev=>{if(ev.code==='KeyF'&&!ev.repeat)toggleFree()});
+function toggleFree(){
  scenic=!scenic;ship.visible=!scenic;
  document.querySelectorAll('header,footer,#msg').forEach(n=>n.style.display=scenic?'none':'');
  reset();play()
-});
+}
+el('free').onclick=toggleFree;
+el('stop').onclick=pause;
+el('camera').onclick=()=>{view=1-view};
+el('detail').onclick=()=>{quality=(quality+1)%3;resize()};
+el('restart').onclick=()=>{reset();play()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();pause()}});
+addEventListener('pagehide',()=>{clearTouch();pause()});
 
 let mode=0,keys={},x,y,vx,vy,v,d,t,e,i,hits,flash=0;
-function reset(){hull=hullState();fx.clear();bots=newGrid();countdown=competing()?3:0;resetRig();choice=yaw=pitch=0;history=[];el('progress').style.width='0';x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
+function reset(){clearTouch();hull=hullState();fx.clear();bots=newGrid();countdown=competing()?3:0;resetRig();choice=yaw=pitch=0;history=[];el('progress').style.width='0';x=vx=vy=d=t=i=hits=0;y=24;v=120;e=100;el('msg').textContent='';flash=0}
 reset();
 function play(){document.activeElement?.blur();if(competing())fx.enableSound();if(mode!==2)reset();mode=1;el('panel').hidden=true}
-function pause(){if(mode!==1)return;mode=2;keys={};el('panel').hidden=false;el('start').textContent='WEITER　 ↵'}
+function pause(){if(mode!==1)return;mode=2;clearTouch();keys={};el('panel').hidden=false;el('start').textContent='WEITER　 ↵'}
 el('start').onclick=()=>{el('start').blur();play()};
 onkeydown=a=>{keys[a.code]=1;if(a.repeat)return;
 if(a.code==='Escape'){mainMenu();return}
@@ -351,13 +360,13 @@ let dt=Math.min(.08,(now-last)/1000);last=now;
 if(mode===1&&countdown>0){
  const used=Math.min(dt,countdown);countdown-=used;dt-=used;
 }
-let boost=mode===1&&!countdown&&!hull.repair&&keys.Space&&e>0;
+let boost=mode===1&&!countdown&&!hull.repair&&(keys.Space||touch.boost)&&e>0;
 if(mode===1){
 for(let remaining=dt;remaining>0&&mode===1;remaining-=1/120)advance(Math.min(remaining,1/120),boost);
 if(mode===1&&t>flash)el('msg').textContent='';
 }
 if(mode!==3)el('panel').querySelector('h1').textContent=track.name.toUpperCase();
-navigation();raceDisplay();
+navigation();raceDisplay();syncControls(mode,scenic,quality);
 follow(dt,boost&&!hull.repair,now);
 if(competing()&&mode!==0&&mode!==3){
  const recoil=Math.min(1,hull.lastDamage/40)*Math.exp(-8*(t-hull.lastHit));
