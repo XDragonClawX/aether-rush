@@ -1,8 +1,10 @@
 # Aether Rush · Lunar Veil
 
-Three.js-Flugrennspiel · Prototyp 0.2
+Three.js-Flugrennspiel · Prototyp 0.3
 
-![Freiflug](Freiflug-0.2.jpg)
+![Kestrel 03 im Flug](Kestrel-0.3.jpg)
+
+Die Kestrel 03 hat zwei Plasmatriebwerke. Im Boost wechseln die Leuchtspuren von Cyan zu Violett. Die Kamera folgt der Schräglage und erweitert beim Beschleunigen das Sichtfeld.
 
 ## Spielen
 
@@ -18,6 +20,7 @@ Mit **Enter** beginnt der Zeitflug über 4,8 km. Jedes der 16 verpassten Tore ko
 | A / D | Links und rechts lenken |
 | W / S | Steigen und sinken |
 | Leertaste | Boost nutzen, unter 6 m Höhe ohne Boost aufladen |
+| C | Zwischen normaler und naher Verfolgerkamera wechseln |
 | Q | Grafikqualität wechseln |
 | P | Pausieren und fortsetzen |
 | R | Rennen neu starten |
@@ -31,7 +34,7 @@ npm ci
 node build.cjs
 ```
 
-Der Build erzeugt index.html aus v2.js, v2.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
+Der Build erzeugt index.html aus game.js, kestrel.js, game.html, vol.bin, cosmos.jpg und puffs.png. Die Lizenz von Three.js liegt in THREE-LICENSE.txt und ist in der HTML-Datei enthalten.
 
 ### Texturen neu erzeugen (optional)
 
